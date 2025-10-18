@@ -147,12 +147,20 @@ def generate_export(project_dir: os.PathLike):
     ensure_typst_project(project_dir)
     src_dir = project_dir / "src"
     impl_dir = src_dir / "_impl"
+
     # generate export files for each implementation file that have public items
     for source_file in impl_dir.glob("**/*.typ"):
         with source_file.open(encoding="utf-8") as f:
             line = f.readline()
             if (match := export_file_re.match(line)) is not None:
                 export_file = src_dir / (line[match.end() :].strip())
+
+                # disallow export files inside the implementation directory
+                # otherwise this may overwrite implementation files
+                if impl_dir in export_file.parents:
+                    raise ValueError(
+                        "Export file cannot be inside the implementation directory."
+                    )
             else:
                 export_file = src_dir / (source_file.relative_to(impl_dir))
 
